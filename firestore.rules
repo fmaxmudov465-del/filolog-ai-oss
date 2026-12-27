@@ -1,0 +1,409 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Hardened Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Bloklangan hisob yangi ma'lumot yozolmaydi
+    function isActive() {
+      return isVerified() && (
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isDisabled != true
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'fmaxmudov465@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isDisabled == false
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'isDisabled', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'academicRole', 'role',
+          'isDisabled', 'bio', 'preferredScript', 'photoURL',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isOptionalString(data, 'academicRole', 80) &&
+        data.role in ['user', 'admin'] &&
+        data.isDisabled is bool &&
+        isOptionalString(data, 'bio', 500) &&
+        (!('preferredScript' in data) || data.preferredScript == 'latin') &&
+        isOptionalString(data, 'photoURL', 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnalysisRecord(data) {
+      return data.keys().hasAll([
+          'userId', 'lab', 'labLabel', 'mode', 'title',
+          'inputPreview', 'copyText', 'isFavorite', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'lab', 'labLabel', 'mode', 'title',
+          'inputPreview', 'inputText', 'copyText', 'pdfPayload',
+          'isFavorite', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.lab in ['linguist', 'literary', 'lexicographer', 'poetry', 'editor', 'postmaker', 'mumtoz', 'ustoz', 'essay'] &&
+        data.labLabel is string && data.labLabel.size() >= 1 && data.labLabel.size() <= 120 &&
+        data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.inputPreview is string && data.inputPreview.size() <= 600 &&
+        isOptionalString(data, 'inputText', 20000) &&
+        data.copyText is string && data.copyText.size() <= 30000 &&
+        (!('pdfPayload' in data) || (data.pdfPayload is map && data.pdfPayload.keys().size() <= 12)) &&
+        data.isFavorite is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFavorite(data) {
+      return data.keys().hasAll(['userId', 'kind', 'itemKey', 'title', 'content', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'kind', 'itemKey', 'title', 'subtitle',
+          'content', 'example', 'note', 'targetLab', 'targetMode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.kind in ['word', 'material', 'couplet'] &&
+        data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 160 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        isOptionalString(data, 'subtitle', 200) &&
+        data.content is string && data.content.size() <= 2000 &&
+        isOptionalString(data, 'example', 600) &&
+        isOptionalString(data, 'note', 1000) &&
+        (!('targetLab' in data) || data.targetLab in ['linguist', 'literary', 'lexicographer', 'poetry', 'editor', 'postmaker']) &&
+        isOptionalString(data, 'targetMode', 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSavedDocument(data) {
+      return data.keys().hasAll(['userId', 'title', 'category', 'body', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'title', 'category', 'body', 'tags', 'createdAt', 'updatedAt']) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.category in ['note', 'essay', 'analysis', 'vocabulary', 'reference'] &&
+        data.body is string && data.body.size() <= 30000 &&
+        (!('tags' in data) || (
+          data.tags is list &&
+          data.tags.size() <= 10 &&
+          (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40))
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKnowledgeDoc(data) {
+      return data.keys().hasAll(['title', 'category', 'summary', 'content', 'published', 'authorUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'title', 'category', 'summary', 'content', 'layer',
+          'example', 'sourceNote', 'published', 'authorUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.category in ['vocabulary', 'grammar', 'literature', 'reference'] &&
+        data.summary is string && data.summary.size() <= 600 &&
+        data.content is string && data.content.size() <= 20000 &&
+        isOptionalString(data, 'layer', 100) &&
+        isOptionalString(data, 'example', 600) &&
+        isOptionalString(data, 'sourceNote', 400) &&
+        data.published is bool &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformSetting(data) {
+      return data.keys().hasAll(['guestDailyLimit', 'registeredDailyLimit', 'rateLimitPerMinute', 'maintenanceMode', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'guestDailyLimit', 'registeredDailyLimit', 'rateLimitPerMinute',
+          'maintenanceMode', 'announcement', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.guestDailyLimit is int && data.guestDailyLimit >= 0 && data.guestDailyLimit <= 500 &&
+        data.registeredDailyLimit is int && data.registeredDailyLimit >= 1 && data.registeredDailyLimit <= 5000 &&
+        data.rateLimitPerMinute is int && data.rateLimitPerMinute >= 1 && data.rateLimitPerMinute <= 120 &&
+        data.maintenanceMode is bool &&
+        isOptionalString(data, 'announcement', 500) &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLearningJournal(data) {
+      return data.keys().hasAll(['userId', 'kind', 'itemKey', 'title', 'detail', 'level', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'kind', 'itemKey', 'title', 'detail',
+          'level', 'isCorrect', 'score', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.kind in ['word', 'quiz', 'detective', 'analysis', 'activity'] &&
+        data.itemKey is string && data.itemKey.size() >= 1 && data.itemKey.size() <= 160 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.detail is string && data.detail.size() <= 1000 &&
+        data.level in ['boshlangich', 'orta', 'yuqori'] &&
+        (!('isCorrect' in data) || data.isCorrect is bool) &&
+        (!('score' in data) || (data.score is int && data.score >= 0 && data.score <= 100)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---------- 1. users (PII strictly isolated) ----------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().isDisabled == false &&
+        (
+          incoming().role == 'user' ||
+          (incoming().role == 'admin' && isBootstrappedAdmin())
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(userId) &&
+            existing().isDisabled != true &&
+            incoming().role == existing().role &&
+            incoming().isDisabled == existing().isDisabled &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'academicRole', 'bio', 'preferredScript', 'photoURL', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            request.auth.uid != userId &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'role', 'isDisabled', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin() && request.auth.uid != userId;
+    }
+
+    // ---------- 2. guest_usage (Server-controlled; client writes forbidden) ----------
+    match /guest_usage/{guestId} {
+      allow get: if isValidId(guestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ---------- 3. analysis_history (Strictly owner-only) ----------
+    match /analysis_history/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isActive() &&
+        isValidId(recordId) &&
+        isValidAnalysisRecord(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isActive() &&
+        isValidId(recordId) &&
+        isValidAnalysisRecord(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().userId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'title', 'updatedAt']);
+
+      allow delete: if isVerified() &&
+        isValidId(recordId) &&
+        existing().userId == request.auth.uid;
+    }
+
+    // ---------- 4. favorites (Strictly owner-only) ----------
+    match /favorites/{favoriteId} {
+      allow get: if isSignedIn() && isValidId(favoriteId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isActive() &&
+        isValidId(favoriteId) &&
+        isValidFavorite(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isActive() &&
+        isValidId(favoriteId) &&
+        isValidFavorite(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().userId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'content', 'example', 'note', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() &&
+        isValidId(favoriteId) &&
+        existing().userId == request.auth.uid;
+    }
+
+    // ---------- 5. saved_documents (Strictly owner-only) ----------
+    match /saved_documents/{documentId} {
+      allow get: if isSignedIn() && isValidId(documentId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isActive() &&
+        isValidId(documentId) &&
+        isValidSavedDocument(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isActive() &&
+        isValidId(documentId) &&
+        isValidSavedDocument(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().userId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'body', 'tags', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() &&
+        isValidId(documentId) &&
+        existing().userId == request.auth.uid;
+    }
+
+    // ---------- 6. knowledge_base (Public published read; admin write) ----------
+    match /knowledge_base/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(docId) &&
+        isValidKnowledgeDoc(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidKnowledgeDoc(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'summary', 'content', 'layer',
+          'example', 'sourceNote', 'published', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // ---------- 7. platform_settings (Public quotas read; admin write) ----------
+    match /platform_settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'public_quotas' || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidPlatformSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidPlatformSetting(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'guestDailyLimit', 'registeredDailyLimit', 'rateLimitPerMinute',
+          'maintenanceMode', 'announcement', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // ---------- 8. learning_journal (Strictly owner-only) ----------
+    match /learning_journal/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isActive() &&
+        isValidId(entryId) &&
+        isValidLearningJournal(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isActive() &&
+        isValidId(entryId) &&
+        isValidLearningJournal(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().userId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'detail', 'updatedAt']);
+
+      allow delete: if isVerified() &&
+        isValidId(entryId) &&
+        existing().userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "FILOLOG AI",
+  "description": "Ilm, til va tafakkur bir maskanda. O‘zbek tili, adabiyoti, lug‘atshunoslik, she’riyat tahlili va matn muharriri uchun intellektual raqamli filologiya laboratoriyasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

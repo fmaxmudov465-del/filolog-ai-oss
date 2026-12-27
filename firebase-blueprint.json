@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered FILOLOG AI user profile and server-enforced access role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "academicRole": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "isDisabled": { "type": "boolean" },
+        "bio": { "type": "string", "maxLength": 500 },
+        "preferredScript": { "type": "string", "enum": ["latin"] },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "isDisabled", "createdAt", "updatedAt"]
+    },
+    "GuestUsage": {
+      "title": "GuestUsage",
+      "description": "Privacy-conscious anonymous guest daily AI quota tracking record (admin read-only, server-controlled).",
+      "type": "object",
+      "properties": {
+        "guestId": { "type": "string", "maxLength": 128 },
+        "dayKey": { "type": "string", "maxLength": 16 },
+        "requestCount": { "type": "integer" },
+        "lastRequestAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guestId", "dayKey", "requestCount", "lastRequestAt"]
+    },
+    "AnalysisHistory": {
+      "title": "AnalysisHistory",
+      "description": "Private persisted AI analysis record belonging to a single registered user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "lab": {
+          "type": "string",
+          "enum": ["linguist", "literary", "lexicographer", "poetry", "editor", "postmaker", "mumtoz", "ustoz", "essay"]
+        },
+        "labLabel": { "type": "string", "maxLength": 120 },
+        "mode": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "inputPreview": { "type": "string", "maxLength": 600 },
+        "inputText": { "type": "string", "maxLength": 20000 },
+        "copyText": { "type": "string", "maxLength": 30000 },
+        "pdfPayload": { "type": "object" },
+        "isFavorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lab", "labLabel", "mode", "title", "inputPreview", "copyText", "isFavorite", "createdAt", "updatedAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "Private favorite word, literary material, or classical couplet saved by a registered user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["word", "material", "couplet"] },
+        "itemKey": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 2000 },
+        "example": { "type": "string", "maxLength": 600 },
+        "note": { "type": "string", "maxLength": 1000 },
+        "targetLab": {
+          "type": "string",
+          "enum": ["linguist", "literary", "lexicographer", "poetry", "editor", "postmaker"]
+        },
+        "targetMode": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "kind", "itemKey", "title", "content", "createdAt", "updatedAt"]
+    },
+    "SavedDocument": {
+      "title": "SavedDocument",
+      "description": "Private curated text or research note saved by a registered user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["note", "essay", "analysis", "vocabulary", "reference"] },
+        "body": { "type": "string", "maxLength": 30000 },
+        "tags": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "body", "createdAt", "updatedAt"]
+    },
+    "KnowledgeBaseDoc": {
+      "title": "KnowledgeBaseDoc",
+      "description": "Admin-managed Uzbek vocabulary entries and scholarly knowledge base documents.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["vocabulary", "grammar", "literature", "reference"] },
+        "summary": { "type": "string", "maxLength": 600 },
+        "content": { "type": "string", "maxLength": 20000 },
+        "layer": { "type": "string", "maxLength": 100 },
+        "example": { "type": "string", "maxLength": 600 },
+        "sourceNote": { "type": "string", "maxLength": 400 },
+        "published": { "type": "boolean" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "content", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "PlatformSetting": {
+      "title": "PlatformSetting",
+      "description": "Admin-managed platform configuration such as daily AI usage limits.",
+      "type": "object",
+      "properties": {
+        "guestDailyLimit": { "type": "integer" },
+        "registeredDailyLimit": { "type": "integer" },
+        "rateLimitPerMinute": { "type": "integer" },
+        "maintenanceMode": { "type": "boolean" },
+        "announcement": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guestDailyLimit", "registeredDailyLimit", "rateLimitPerMinute", "maintenanceMode", "updatedBy", "updatedAt"]
+    },
+    "LearningJournal": {
+      "title": "LearningJournal",
+      "description": "Private personal philology learning journal entry for a registered user (learned words, quiz results, detective cases, completed activities).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["word", "quiz", "detective", "analysis", "activity"] },
+        "itemKey": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "detail": { "type": "string", "maxLength": 1000 },
+        "level": { "type": "string", "enum": ["boshlangich", "orta", "yuqori"] },
+        "isCorrect": { "type": "boolean" },
+        "score": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "kind", "itemKey", "title", "detail", "level", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user profiles and role records. PII isolated to owner and verified admin."
+    },
+    "/guest_usage/{guestId}": {
+      "schema": { "$ref": "#/entities/GuestUsage" },
+      "description": "Anonymous guest daily quota counters. Client writes forbidden; admin read-only."
+    },
+    "/analysis_history/{recordId}": {
+      "schema": { "$ref": "#/entities/AnalysisHistory" },
+      "description": "User-owned persisted AI analysis records."
+    },
+    "/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "User-owned favorite words and literary materials."
+    },
+    "/saved_documents/{documentId}": {
+      "schema": { "$ref": "#/entities/SavedDocument" },
+      "description": "User-owned saved research documents and notes."
+    },
+    "/knowledge_base/{docId}": {
+      "schema": { "$ref": "#/entities/KnowledgeBaseDoc" },
+      "description": "Curated vocabulary and philological knowledge base documents."
+    },
+    "/platform_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSetting" },
+      "description": "Platform configuration and quota settings."
+    },
+    "/learning_journal/{entryId}": {
+      "schema": { "$ref": "#/entities/LearningJournal" },
+      "description": "User-owned personal philology learning journal entries."
+    }
+  }
+}
