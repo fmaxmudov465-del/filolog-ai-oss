@@ -36,7 +36,7 @@ export const FAVORITES_PAGE_SIZE = 30;
 export const DOCUMENTS_PAGE_SIZE = 15;
 export const ADMIN_USERS_PAGE_SIZE = 25;
 export const KNOWLEDGE_PAGE_SIZE = 20;
-export const KNOWLEDGE_ARTICLES_LIMIT = 200;
+export const KNOWLEDGE_ARTICLES_LIMIT = 400;
 const BATCH_CHUNK_LIMIT = 450;
 
 export interface PaginatedResult<T> {
@@ -870,6 +870,17 @@ export async function fetchKnowledgeArticles(): Promise<KnowledgeBaseDoc[]> {
       query(collection(db, path), where("published", "==", true), limit(KNOWLEDGE_ARTICLES_LIMIT))
     );
     return snap.docs.map(mapKnowledgeDoc);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+/** Bitta PDF kitobdan yaratilgan yozuvlar (kitob nomi `layer` maydonida). */
+export async function adminFindBookParts(book: string): Promise<string[]> {
+  const path = "knowledge_base";
+  try {
+    const snap = await getDocs(query(collection(db, path), where("layer", "==", book)));
+    return snap.docs.map((d) => d.id);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }

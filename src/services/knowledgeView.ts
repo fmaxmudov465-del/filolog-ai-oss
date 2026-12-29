@@ -22,3 +22,19 @@ export function filterKnowledge(
     )
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
+
+/** Qidirilgan so'z atrofidagi parcha va (kitob bo'lsa) sahifa raqami. */
+export function findExcerpt(content: string, search: string): { text: string; page?: string } | null {
+  const needle = normalize(search);
+  if (!needle) return null;
+  // Tutuq belgisi almashtirilganda uzunlik o'zgarmaydi, o'rinlar mos qoladi
+  const hay = content.toLowerCase().replace(/[\u2018\u2019\u02BB\u02BC`´]/g, "'");
+  const at = hay.indexOf(needle);
+  if (at < 0) return null;
+  const pages = content.slice(0, at).match(/\[\d+-bet\]/g);
+  const text = content
+    .slice(Math.max(0, at - 80), at + needle.length + 160)
+    .replace(/\s+/g, " ")
+    .trim();
+  return { text: `…${text}…`, page: pages?.[pages.length - 1].slice(1, -1) };
+}

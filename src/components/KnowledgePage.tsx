@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import type { KnowledgeBaseDoc } from "../types/filolog";
 import { fetchKnowledgeArticles } from "../services/firestoreService";
-import { filterKnowledge, type KnowledgeFilter } from "../services/knowledgeView";
+import { filterKnowledge, findExcerpt, type KnowledgeFilter } from "../services/knowledgeView";
 import { OrnamentalDivider } from "./Ornament";
 
 const CATEGORIES: { id: KnowledgeFilter; label: string }[] = [
@@ -139,7 +139,9 @@ export function KnowledgePage({ onBack }: { onBack: () => void }) {
             )}
             {status === "ready" && visible.length > 0 && (
               <ul className="space-y-3">
-                {visible.map((item) => (
+                {visible.map((item) => {
+                  const found = findExcerpt(item.content, search);
+                  return (
                   <li key={item.id}>
                     <button
                       type="button"
@@ -155,14 +157,22 @@ export function KnowledgePage({ onBack }: { onBack: () => void }) {
                       <span className="block mt-1 font-serif text-xl font-semibold text-ink break-words">
                         {item.title}
                       </span>
-                      {item.summary && (
+                      {found ? (
                         <span className="block mt-1 text-sm text-ink-muted break-words">
-                          {item.summary}
+                          {found.page && <strong className="text-forest">{found.page}: </strong>}
+                          {found.text}
                         </span>
+                      ) : (
+                        item.summary && (
+                          <span className="block mt-1 text-sm text-ink-muted break-words">
+                            {item.summary}
+                          </span>
+                        )
                       )}
                     </button>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </>

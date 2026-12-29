@@ -43,6 +43,7 @@ import type {
   SystemStatusData,
   UserProfileDoc,
 } from "../types/filolog";
+import { AdminBookUpload } from "./AdminBookUpload";
 
 interface AdminDashboardProps {
   onBack: () => void;
@@ -735,6 +736,21 @@ export function AdminDashboard({ onBack, onNotify }: AdminDashboardProps) {
                 <span>Yangi yozuv</span>
               </button>
             </div>
+
+            {user && (
+              <AdminBookUpload
+                adminUid={user.uid}
+                onNotify={onNotify}
+                onAdded={(doc) => {
+                  setKbDocs((prev) => [doc, ...prev]);
+                  setKbCount((c) => c + 1);
+                }}
+                onRemoved={(ids) => {
+                  setKbDocs((prev) => prev.filter((k) => !ids.includes(k.id)));
+                  setKbCount((c) => Math.max(0, c - ids.length));
+                }}
+              />
+            )}
 
             {kbDocs.length === 0 ? (
               <div className="p-12 bg-ivory-light border border-dashed border-gold/40 rounded-sm text-center">

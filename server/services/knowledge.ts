@@ -15,11 +15,12 @@ export interface KnowledgeArticle {
   updatedAt: string;
 }
 
-const CACHE_MS = 5 * 60 * 1000;
-const TIMEOUT_MS = 3000;
-const MAX_ARTICLES = 200;
+// Kitoblar bilan yozuvlar ko'payadi: bepul o'qish kvotasini tejash uchun uzoqroq saqlanadi
+const CACHE_MS = 30 * 60 * 1000;
+const TIMEOUT_MS = 6000;
+const MAX_ARTICLES = 400;
 const MAX_MATCHES = 3;
-const MAX_CONTENT = 2000;
+const MAX_CONTENT = 3000;
 
 let cache: { at: number; items: KnowledgeArticle[] } | null = null;
 
@@ -99,11 +100,26 @@ export function selectArticles(question: string, items: KnowledgeArticle[]): Kno
     return stems.filter((stem) => list.some((w) => w.startsWith(stem))).length;
   };
   return items
-    .map((item) => ({ item, score: hits(item.title) * 3 + hits(item.summary) }))
-    .filter((entry) => entry.score >= 3)
+    .map((item) => {
+      const head = hits(item.title) * 3 + hits(item.summary);
+      const body = hits(item.content);
+      // Kitob ichidagi mavzu sarlavhada bo'lmaydi, shuning uchun matn ham qaraladi
+      const inText = body > 0 && body >= Math.min(2, stems.length);
+      return { item, match: head >= 3 || inText, score: head + body * 2 };
+    })
+    .filter((entry) => entry.match)
     .sort((a, b) => b.score - a.score)
     .slice(0, MAX_MATCHES)
-    .map((entry) => entry.item);
+    .map(({ item }) => ({ ...item, content: excerptAround(item.content, stems) }));
+}
+
+/** Uzun matndan savol so'zlari uchragan joy atrofini oladi. */
+function excerptAround(content: string, stems: string[]): string {
+  if (content.length <= MAX_CONTENT) return content;
+  const hay = normalize(content);
+  const places = stems.map((stem) => hay.indexOf(stem)).filter((at) => at >= 0);
+  const start = places.length ? Math.max(0, Math.min(...places) - 300) : 0;
+  return content.slice(start, start + MAX_CONTENT);
 }
 
 export function articlesPrompt(articles: KnowledgeArticle[]): string {
