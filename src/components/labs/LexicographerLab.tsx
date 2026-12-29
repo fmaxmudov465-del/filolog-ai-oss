@@ -54,7 +54,7 @@ function normalizeCertainty(
   raw?: string
 ): "tasdiqlangan" | "taxminiy" | "tasdiqlanmagan" {
   const val = (raw ?? "").toLowerCase().trim();
-  if (val === "aniq" || val === "tasdiqlangan") return "tasdiqlangan";
+  // AI o‘zini o‘zi tasdiqlay olmaydi: "aniq" ham tekshirilmagan hisoblanadi
   if (val === "taxminiy") return "taxminiy";
   return "tasdiqlanmagan";
 }
@@ -75,7 +75,11 @@ function isSafeExternalUrl(raw?: string): string | null {
 
 function buildClassicalItems(res: LexicographerResult): ClassicalEquivalentDetail[] {
   if (res.classicalDetails && res.classicalDetails.length > 0) {
-    return res.classicalDetails;
+    return res.classicalDetails.map((item) => ({
+      ...item,
+      verificationStatus:
+        item.verificationStatus === "taxminiy" ? "taxminiy" : "tasdiqlanmagan",
+    }));
   }
   return (res.classicalEquivalents ?? []).map((raw) => {
     const parts = raw.split(/\s*[—–-]\s*/);
@@ -178,10 +182,7 @@ export function LexicographerLab({
             reliabilityMeta(normalizeCertainty(res.etymology.certainty)).label
           })`,
           body: res.etymology.origin,
-          accent:
-            normalizeCertainty(res.etymology.certainty) === "tasdiqlangan"
-              ? ("fact" as const)
-              : ("uncertain" as const),
+          accent: "uncertain" as const,
         },
         {
           heading: "So‘z yasalishi va grammatika",
@@ -205,9 +206,7 @@ export function LexicographerLab({
                     .filter(Boolean)
                     .join(" ");
                   const badge =
-                    c.verificationStatus === "tasdiqlangan"
-                      ? "Tasdiqlangan"
-                      : c.verificationStatus === "taxminiy"
+                    c.verificationStatus === "taxminiy"
                       ? "Taxminiy"
                       : "AI talqini — manba bilan tasdiqlanmagan";
                   return `${c.term} — ${c.explanation}${
@@ -244,16 +243,14 @@ export function LexicographerLab({
       data.homonyms?.length
         ? `Shakldoshlar: ${data.homonyms.map((h) => `${h.word} (${h.meaning})`).join("; ")}`
         : "",
-      `\nEtimologiya (${data.etymology.certainty}): ${data.etymology.origin}`,
+      `\nEtimologiya (AI talqini, tekshiring): ${data.etymology.origin}`,
       `So‘z yasalishi: ${data.wordFormation}`,
       `Grammatika: ${data.grammarNotes}`,
       classicalItems.length
         ? `\nMumtoz va eski o‘zbek tilidagi muqobillar:\n${classicalItems
             .map((c) => {
               const label =
-                c.verificationStatus === "tasdiqlangan"
-                  ? "Tasdiqlangan"
-                  : c.verificationStatus === "taxminiy"
+                c.verificationStatus === "taxminiy"
                   ? "Taxminiy"
                   : "AI talqini — manba bilan tasdiqlanmagan";
               return `- ${c.term}: ${c.explanation} [${label}]`;
@@ -331,10 +328,7 @@ export function LexicographerLab({
   const activeStyleSet = new Set(
     (result?.stylisticFeatures?.styles ?? []).map((s) => s.toLowerCase().trim())
   );
-  const firstVerifiedSource = result?.sources?.find(
-    (s) => s.reliability === "tasdiqlangan"
-  );
-  const primarySource = firstVerifiedSource ?? result?.sources?.[0];
+  const primarySource = result?.sources?.[0];
   const etymologyCertainty = result
     ? normalizeCertainty(result.etymology.certainty)
     : "tasdiqlanmagan";
@@ -740,24 +734,18 @@ export function LexicographerLab({
                       eq.sourceAuthor?.trim() ||
                       eq.sourceWork?.trim()
                   );
-                  const status: "tasdiqlangan" | "taxminiy" | "tasdiqlanmagan" =
+                  const status =
                     hasSource ? eq.verificationStatus : "tasdiqlanmagan";
                   const BadgeIcon =
-                    status === "tasdiqlangan"
-                      ? ShieldCheck
-                      : status === "taxminiy"
+                    status === "taxminiy"
                       ? ShieldQuestion
                       : ShieldAlert;
                   const badgeClass =
-                    status === "tasdiqlangan"
-                      ? "border-forest/30 bg-forest/8 text-forest"
-                      : status === "taxminiy"
+                    status === "taxminiy"
                       ? "border-gold/45 bg-parchment text-gold-text"
                       : "border-burgundy/35 bg-burgundy/8 text-burgundy";
                   const badgeLabel =
-                    status === "tasdiqlangan"
-                      ? "Tasdiqlangan manba"
-                      : status === "taxminiy"
+                    status === "taxminiy"
                       ? "Taxminiy — tekshiring"
                       : "AI talqini — manba bilan tasdiqlanmagan";
                   const safeUrl = isSafeExternalUrl(eq.pageOrLink);
@@ -904,7 +892,7 @@ export function LexicographerLab({
               result.homonyms?.length
                 ? `Shakldoshlar: ${result.homonyms.map((h) => `${h.word} — ${h.meaning}`).join("; ")}`
                 : "",
-              `Etimologiya (${result.etymology.certainty}): ${result.etymology.origin}`,
+              `Etimologiya (AI talqini, tekshiring): ${result.etymology.origin}`,
               classicalItems.length
                 ? `Mumtoz muqobillar: ${classicalItems.map((c) => `${c.term} (${c.explanation})`).join("; ")}`
                 : "",
@@ -927,7 +915,7 @@ export function LexicographerLab({
             sourceAuthor={primarySource?.author}
             workTitle={primarySource?.workTitle}
             pageOrLink={primarySource?.pageOrLink}
-            isVerifiedSource={Boolean(firstVerifiedSource)}
+            isVerifiedSource={false}
             onReportError={(errorCategory, comment) => {
               const res = submitErrorReport({
                 labLabel: "So‘z xazinasi",

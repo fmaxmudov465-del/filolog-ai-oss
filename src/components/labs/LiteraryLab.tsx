@@ -62,7 +62,7 @@ export function LiteraryLab({
       ...(res.establishedFacts.length
         ? [
             {
-              heading: "Tasdiqlangan dalillar (Faktlar)",
+              heading: "Asosiy dalillar (AI, tekshiring)",
               items: res.establishedFacts,
               accent: "fact" as const,
             },
@@ -338,7 +338,7 @@ export function LiteraryLab({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <section className="p-5 bg-ivory border border-forest/25 rounded-sm">
               <h3 className="font-serif text-xl font-semibold text-forest mb-3">
-                Tasdiqlangan dalillar (Faktlar)
+                Asosiy dalillar (AI, tekshiring)
               </h3>
               {result.establishedFacts.length > 0 ? (
                 <ul className="space-y-2 text-sm text-ink list-disc pl-5 leading-relaxed">

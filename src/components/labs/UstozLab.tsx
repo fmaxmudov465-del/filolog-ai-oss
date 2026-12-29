@@ -106,7 +106,7 @@ export function UstozLab({
       ...(res.verifiedFacts.length
         ? [
             {
-              heading: "Tasdiqlangan ilmiy dalillar",
+              heading: "Ilmiy dalillar (AI, tekshiring)",
               items: res.verifiedFacts,
               accent: "fact" as const,
             },
@@ -159,7 +159,7 @@ export function UstozLab({
             .join("\n")}`
         : "",
       res.verifiedFacts.length
-        ? `\nTASDIQLANGAN DALILLAR:\n${res.verifiedFacts
+        ? `\nILMIY DALILLAR (AI, tekshiring):\n${res.verifiedFacts
             .map((f) => `• ${f}`)
             .join("\n")}`
         : "",
@@ -254,7 +254,7 @@ export function UstozLab({
           <p className="mt-3 text-base text-ink-muted leading-relaxed">
             O‘zbek tilshunosligi, adabiyot nazariyasi, mumtoz matnshunoslik yoki
             imlo qoidalari bo‘yicha ilmiy savol bering. Har bir javobda
-            tasdiqlangan dalil, nazariy talqin va bahsli jihatlar alohida
+            ilmiy dalil, nazariy talqin va bahsli jihatlar alohida
             ajratib beriladi.
           </p>
         </header>
@@ -463,7 +463,7 @@ export function UstozLab({
                 <div className="flex items-center gap-2 mb-3">
                   <Scale className="w-4 h-4 text-forest" />
                   <h4 className="font-serif text-lg font-semibold text-forest">
-                    Tasdiqlangan dalillar
+                    Ilmiy dalillar (AI, tekshiring)
                   </h4>
                 </div>
                 <ul className="space-y-2 text-sm text-ink list-disc pl-4 leading-relaxed">

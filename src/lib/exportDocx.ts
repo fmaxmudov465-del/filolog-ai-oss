@@ -26,7 +26,6 @@ const FONT_BODY = "Calibri";
 const FONT_HEADING = "Georgia";
 
 function formatReliabilityLabel(status: SourceCitation["reliability"]): string {
-  if (status === "tasdiqlangan") return "Tasdiqlangan";
   if (status === "taxminiy") return "Taxminiy — tekshirish tavsiya etiladi";
   return "AI talqini — manba bilan tasdiqlanmagan";
 }

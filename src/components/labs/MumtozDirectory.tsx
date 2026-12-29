@@ -113,7 +113,7 @@ export function MumtozDirectory({
       ...(res.verifiedHistoricalFacts.length
         ? [
             {
-              heading: "Tasdiqlangan tarixiy dalillar",
+              heading: "Tarixiy dalillar (AI, tekshiring)",
               items: res.verifiedHistoricalFacts,
               accent: "fact" as const,
             },
@@ -173,7 +173,7 @@ export function MumtozDirectory({
         "",
         data.executiveSummary,
         "",
-        "Tasdiqlangan dalillar:",
+        "Dalillar (AI, tekshiring):",
         ...data.verifiedHistoricalFacts.map((f) => `• ${f}`),
         "",
         data.literaryAnalysis,
@@ -213,7 +213,7 @@ export function MumtozDirectory({
         "",
         commentary.executiveSummary,
         "",
-        "Tasdiqlangan tarixiy-adabiy dalillar:",
+        "Tarixiy-adabiy dalillar (AI, tekshiring):",
         ...commentary.verifiedHistoricalFacts.map((f) => `• ${f}`),
         "",
         "Ilmiy-adabiy tahlil:",
@@ -604,7 +604,7 @@ export function MumtozDirectory({
                   <div className="flex items-center gap-2 mb-3">
                     <Scale className="w-4 h-4 text-forest" />
                     <h4 className="font-serif text-xl font-semibold text-forest">
-                      Tasdiqlangan tarixiy dalillar
+                      Tarixiy dalillar (AI, tekshiring)
                     </h4>
                   </div>
                   <ul className="space-y-2 text-sm text-ink list-disc pl-5 leading-relaxed">

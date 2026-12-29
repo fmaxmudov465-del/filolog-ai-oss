@@ -93,9 +93,7 @@ export function PrintSheet({ payload }: { payload: PdfDocumentPayload | null }) 
                 {src.pageOrLink ? `, ${src.pageOrLink}` : ""}
                 {" · "}
                 <em>
-                  {src.reliability === "tasdiqlangan"
-                    ? "Tasdiqlangan"
-                    : src.reliability === "taxminiy"
+                  {src.reliability === "taxminiy"
                     ? "Taxminiy"
                     : "AI talqini — manba bilan tasdiqlanmagan"}
                 </em>

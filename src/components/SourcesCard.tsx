@@ -6,13 +6,7 @@ export function reliabilityMeta(status: SourceCitation["reliability"]): {
   className: string;
   icon: typeof ShieldCheck;
 } {
-  if (status === "tasdiqlangan") {
-    return {
-      label: "Tasdiqlangan",
-      className: "border-forest/30 bg-forest/8 text-forest",
-      icon: ShieldCheck,
-    };
-  }
+  // Manbalarni AI yozadi va hech kim tekshirmaydi, shuning uchun "tasdiqlangan" belgisi ko‘rsatilmaydi
   if (status === "taxminiy") {
     return {
       label: "Taxminiy — tekshiring",
